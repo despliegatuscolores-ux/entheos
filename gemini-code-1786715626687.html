@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entheos - Calibración Alquímica de los Elementos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --surface: #0b0c10;
+            --surface-card: #15171e;
+            --surface-hover: #1f222d;
+            --outline: #2d3242;
+            --text-main: #f0f4f9;
+            --text-muted: #9aa0a6;
+            --tierra: #E53935; --agua: #FB8C00; --fuego: #FDD835; --aire: #43A047; --eter: #8E24AA;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Google Sans', sans-serif; }
+        body { background-color: var(--surface); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        header { padding: 1rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--outline); display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.125rem; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        header h1 span { color: var(--text-muted); font-weight: 300; }
+        .nav-tabs { display: flex; gap: 6px; background: var(--surface-card); padding: 4px; border-radius: 999px; border: 1px solid var(--outline); }
+        .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .tab-btn.active { background: var(--text-main); color: var(--surface); font-weight: 500; }
+        .main-container { flex: 1; display: flex; flex-direction: column; max-width: 760px; width: 100%; margin: 0 auto; padding: 1.5rem; overflow-y: auto; }
+        .view-section { display: none; flex-direction: column; flex: 1; }
+        .view-section.active { display: flex; }
+        .intro-text { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.5; text-align: center; }
+        .app-subtitle { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: -0.5rem; margin-bottom: 1.25rem; font-style: italic; }
+        
+        .elements-grid { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; }
+        .element-card { background: var(--surface-card); border: 1px solid var(--outline); border-radius: 16px; padding: 1.25rem; }
+        .element-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .element-title { font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        
+        /* Termómetro / Slider estilizado */
+        .thermo-container { margin-top: 0.5rem; }
+        .thermo-slider { width: 100%; height: 8px; border-radius: 4px; background: var(--surface); outline: none; -webkit-appearance: none; border: 1px solid var(--outline); cursor: pointer; }
+        .thermo-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--text-main); cursor: pointer; border: 2px solid var(--surface); box-shadow: 0 0 4px rgba(0,0,0,0.5); }
+        
+        .thermo-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+        
+        .state-description-box { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 12px; margin-top: 10px; border-left: 3px solid var(--outline); font-size: 0.85rem; line-height: 1.5; }
+        .state-title { font-weight: 600; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .state-impact { color: var(--text-muted); }
+
+        .lab-box { background: var(--surface-card); border: 1px solid var(--outline); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; }
+        .lab-input-group { display: flex; gap: 10px; margin-top: 1rem; }
+        .lab-input { flex: 1; background: var(--surface); border: 1px solid var(--outline); border-radius: 999px; padding: 0.85rem 1.25rem; color: var(--text-main); font-size: 0.9rem; outline: none; }
+        .lab-result-card { background: var(--surface-card); border: 1px solid var(--outline); border-radius: 16px; padding: 1.5rem; margin-top: 1rem; }
+        .plan-step { background: rgba(0,0,0,0.3); padding: 12px 14px; border-radius: 10px; margin-top: 10px; font-size: 0.875rem; line-height: 1.6; color: var(--text-muted); }
+        .plan-step strong { color: var(--text-main); display: block; margin-bottom: 4px; }
+        .btn-action { background: var(--text-main); color: var(--surface); border: none; padding: 0.85rem 2rem; border-radius: 999px; font-size: 0.95rem; font-weight: 500; cursor: pointer; width: 100%; max-width: 320px; margin: 1rem auto 0 auto; display: block; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Entheos <span>/ Calibración de Elementos</span></h1>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('calibracion')">🌡️ Termómetro Elemental</button>
+            <button class="tab-btn" onclick="switchTab('lab')">🔬 Laboratorio</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <p class="app-subtitle">La materia es efecto de la mente y lo sutil. Desliza el termómetro para identificar tu desbalance.</p>
+        
+        <!-- PANTALLA PRINCIPAL: 5 ELEMENTOS CON TERMÓMETRO -->
+        <div id="tab-calibracion" class="view-section active">
+            <p class="intro-text">Evalúa tus 5 dominios y descubre cómo impacta tu estado actual a nivel físico y mental:</p>
+            
+            <div class="elements-grid">
+                
+                <!-- TIERRA -->
+                <div class="element-card">
+                    <div class="element-header">
+                        <div class="element-title" style="color: var(--tierra);">
+                            <span class="material-icons">terrain</span> 1. Tierra / Raíz (Materia y Supervivencia)
+                        </div>
+                    </div>
+                    <div class="thermo-container">
+                        <input type="range" min="0" max="2" value="1" class="thermo-slider" id="slider-tierra" oninput="updateElement('tierra')">
+                        <div class="thermo-labels">
+                            <span style="color: #ff8a84;">Hipo (Déficit)</span>
+                            <span style="color: #f0f4f9;">Balanceado</span>
+                            <span style="color: #ff8a84;">Hiper (Exceso)</span>
+                        </div>
+                    </div>
+                    <div class="state-description-box" id="desc-tierra">
+                        <div class="state-title">⚖️ Estado Balanceado: Enraizamiento seguro.</div>
+                        <div class="state-impact"><strong>Físico:</strong> Vitalidad estable, buen descanso y seguridad material. <br><strong>Mental:</strong> Calma, pragmatismo y ausencia de miedo financiero crónico.</div>
+                    </div>
+                </div>
+
+                <!-- AGUA -->
+                <div class="element-card">
+                    <div class="element-header">
+                        <div class="element-title" style="color: var(--agua);">
+                            <span class="material-icons">water_drop</span> 2. Agua / Sacro (Fluidez y Emoción)
+                        </div>
+                    </div>
+                    <div class="thermo-container">
+                        <input type="range" min="0" max="2" value="1" class="thermo-slider" id="slider-agua" oninput="updateElement('agua')">
+                        <div class="thermo-labels">
+                            <span style="color: #ffb74d;">Hipo (Déficit)</span>
+                            <span style="color: #f0f4f9;">Balanceado</span>
+                            <span style="color: #ffb74d;">Hiper (Exceso)</span>
+                        </div>
+                    </div>
+                    <div class="state-description-box" id="desc-agua">
+                        <div class="state-title">⚖️ Estado Balanceado: Flujo emocional sano.</div>
+                        <div class="state-impact"><strong>Físico:</strong> Flexibilidad, hidratación y adaptabilidad orgánica. <br><strong>Mental:</strong> Capacidad de sentir sin victimismo, empatía y creatividad fluida.</div>
+                    </div>
+                </div>
+
+                <!-- FUEGO -->
+                <div class="element-card">
+                    <div class="element-header">
+                        <div class="element-title" style="color: var(--fuego);">
+                            <span class="material-icons">local_fire_department</span> 3. Fuego / Plexo (Voluntad y Acción)
+                        </div>
+                    </div>
+                    <div class="thermo-container">
+                        <input type="range" min="0" max="2" value="1" class="thermo-slider" id="slider-fuego" oninput="updateElement('fuego')">
+                        <div class="thermo-labels">
+                            <span style="color: #ffee58;">Hipo (Déficit)</span>
+                            <span style="color: #f0f4f9;">Balanceado</span>
+                            <span style="color: #ffee58;">Hiper (Exceso)</span>
+                        </div>
+                    </div>
+                    <div class="state-description-box" id="desc-fuego">
+                        <div class="state-title">⚖️ Estado Balanceado: Foco y voluntad justa.</div>
+                        <div class="state-impact"><strong>Físico:</strong> Buena digestión, energía constante y capacidad de acción. <br><strong>Mental:</strong> Motivación clara, autodisciplina y ausencia de ira destructiva.</div>
+                    </div>
+                </div>
+
+                <!-- AIRE -->
+                <div class="element-card">
+                    <div class="element-header">
+                        <div class="element-title" style="color: var(--aire);">
+                            <span class="material-icons">air</span> 4. Aire / Garganta (Pensamiento y Verdad)
+                        </div>
+                    </div>
+                    <div class="thermo-container">
+                        <input type="range" min="0" max="2" value="1" class="thermo-slider" id="slider-aire" oninput="updateElement('aire')">
+                        <div class="thermo-labels">
+                            <span style="color: #81c784;">Hipo (Déficit)</span>
+                            <span style="color: #f0f4f9;">Balanceado</span>
+                            <span style="color: #81c784;">Hiper (Exceso)</span>
+                        </div>
+                    </div>
+                    <div class="state-description-box" id="desc-aire">
+                        <div class="state-title">⚖️ Estado Balanceado: Mente clara y asertiva.</div>
+                        <div class="state-impact"><strong>Físico:</strong> Respiración profunda, sistema respiratorio liberado y ligereza. <br><strong>Mental:</strong> Pensamiento ordenado, comunicación limpia y ausencia de rumiación.</div>
+                    </div>
+                </div>
+
+                <!-- ÉTER -->
+                <div class="element-card">
+                    <div class="element-header">
+                        <div class="element-title" style="color: var(--eter);">
+                            <span class="material-icons">all_inclusive</span> 5. Éter / Espacio (Propósito y Presencia)
+                        </div>
+                    </div>
+                    <div class="thermo-container">
+                        <input type="range" min="0" max="2" value="1" class="thermo-slider" id="slider-eter" oninput="updateElement('eter')">
+                        <div class="thermo-labels">
+                            <span style="color: #ba68c8;">Hipo (Déficit)</span>
+                            <span style="color: #f0f4f9;">Balanceado</span>
+                            <span style="color: #ba68c8;">Hiper (Exceso)</span>
+                        </div>
+                    </div>
+                    <div class="state-description-box" id="desc-eter">
+                        <div class="state-title">⚖️ Estado Balanceado: Habitar el presente ("Aquí es").</div>
+                        <div class="state-impact"><strong>Físico:</strong> Amplitud en el pecho, sentido de pertenencia corporal. <br><strong>Mental:</strong> Conexión con el propósito, fin del "eterno transeúnte" y paz existencial.</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- LABORATORIO -->
+        <div id="tab-lab" class="view-section">
+            <p class="intro-text">Introduce tu bloqueo actual (ej. <i>aquí no es, enfado, procrastinación...</i>):</p>
+            <div class="lab-box">
+                <div class="lab-input-group">
+                    <input type="text" id="lab-query-input" class="lab-input" placeholder="Ej. aquí no es, enfado, desarraigo...">
+                    <button class="btn-action" style="max-width: 130px; padding: 0.7rem; margin:0;" onclick="generateCustomPlan()">Generar</button>
+                </div>
+            </div>
+            <div id="lab-results-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const elementData = {
+            'tierra': [
+                { title: '🪨 Hipoactivo (Abismo Inestable / Desarraigo)', impact: '<strong>Físico:</strong> Fatiga crónica, piernas pesadas, mala absorción de nutrientes y miedo financiero. <br><strong>Mental:</strong> Inseguridad radical, sensación de no pertenecer a ningún lugar y dispersión mental constante.' },
+                { title: '⚖️ Balanceado (Enraizamiento y Seguridad)', impact: '<strong>Físico:</strong> Vitalidad estable, buen descanso y estabilidad orgánica. <br><strong>Mental:</strong> Calma, pragmatismo y seguridad material.' },
+                { title: '⛰️ Hiperactivo (Búnker Rígido / Exceso de Control)', impact: '<strong>Físico:</strong> Rigidez articular, acumulación de tensiones y acaparamiento. <br><strong>Mental:</strong> Obsesión patológica por el control, miedo atroz al cambio y resistencia inflexible.' }
+            ],
+            'agua': [
+                { title: '🏜️ Hipoactivo (Desierto Estéril / Apatía)', impact: '<strong>Físico:</strong> Sequedad en piel/mucosas, rigidez y falta de lubricación corporal. <br><strong>Mental:</strong> Apatía emocional, incapacidad de conmoverse o conectar y represión profunda.' },
+                { title: '⚖️ Balanceado (Fluidez Emocional Sancha)', impact: '<strong>Físico:</strong> Flexibilidad, correcta hidratación y adaptabilidad orgánica. <br><strong>Mental:</strong> Empatía equilibrada, expresión sana de sentimientos y creatividad fluida.' },
+                { title: '🌊 Hiperactivo (Torbellino / Drama Crónico)', impact: '<strong>Físico:</strong> Retención de líquidos, inflamación y desbordes viscerales. <br><strong>Mental:</strong> Dependencia emocional, victimismo constante y ahogo por exceso de drama.' }
+            ],
+            'fuego': [
+                { title: '🧊 Hipoactivo (Pantanales de Inercia / Pereza)', impact: '<strong>Físico:</strong> Digestiones lentas, metabolismo bajo, frío corporal y falta de vigor. <br><strong>Mental:</strong> Procrastinación crónica, apatía para iniciar proyectos y falta absoluta de voluntad.' },
+                { title: '⚖️ Balanceado (Voluntad y Foco Vital)', impact: '<strong>Físico:</strong> Buena energía vital, temperatura equilibrada y digestión óptima. <br><strong>Mental:</strong> Motivación clara, disciplina y capacidad de manifestación.' },
+                { title: '🔥 Hiperactivo (Campo de Batalla / Burnout)', impact: '<strong>Físico:</strong> Taquicardia, insomnio, inflamación severa y agotamiento adrenérgico. <br><strong>Mental:</strong> Irritabilidad extrema, ira explosiva, arrogancia y urgencia destructiva.' }
+            ],
+            'aire': [
+                { title: '🕳️ Hipoactivo (Cárcel de Silencio / Bloqueo)', impact: '<strong>Físico:</strong> Respiración superficial, opresión en el pecho y falta de expresión. <br><strong>Mental:</strong> Miedo a hablar, represión de la verdad propia y desconexión mental.' },
+                { title: '⚖️ Balanceado (Verdad y Claridad Mental)', impact: '<strong>Físico:</strong> Respiración profunda, ligereza y tono vocal claro. <br><strong>Mental:</strong> Pensamiento ordenado, comunicación asertiva y discernimiento puro.' },
+                { title: '🌪️ Hiperactivo (Laberinto Mental / Rumiación)', impact: '<strong>Físico:</strong> Bruxismo, tensión cervical, mareos y sistema nervioso sobreestimulado. <br><strong>Mental:</strong> Insomnio por bucles de pensamiento, hipercrítica y ansiedad anticipatoria.' }
+            ],
+            'eter': [
+                { title: '🌌 Hipoactivo (Yermo / "Aquí no es" Crónico)', impact: '<strong>Físico:</strong> Sensación de vacío en el pecho, desorientación somática. <br><strong>Mental:</strong> Cinismo existencial, desarraigo ontológico y búsqueda compulsiva de huida (en casa, trabajo o pareja).' },
+                { title: '⚖️ Balanceado (Presencia y Propósito Sólido)', impact: '<strong>Físico:</strong> Amplitud interna y arraigo en el momento presente. <br><strong>Mental:</strong> Capacidad de habitar el "aquí y ahora" con paz, propósito y pertenencia.' },
+                { title: '☁️ Hiperactivo (Torre de Marfil / Disociación)', impact: '<strong>Físico:</strong> Torpeza motora, desconexión de las necesidades físicas básicas. <br><strong>Mental:</strong> Vivir en fantasías abstractas, incapacidad absoluta de concretar en la materia.' }
+            ]
+        };
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            if (tabName === 'calibracion') { document.querySelector('.tab-btn:nth-child(1)').classList.add('active'); document.getElementById('tab-calibracion').classList.add('active'); }
+            else if (tabName === 'lab') { document.querySelector('.tab-btn:nth-child(2)').classList.add('active'); document.getElementById('tab-lab').classList.add('active'); }
+        }
+
+        function updateElement(elemKey) {
+            const sliderVal = document.getElementById(`slider-${elemKey}`).value;
+            const dataObj = elementData[elemKey][sliderVal];
+            const box = document.getElementById(`desc-${elemKey}`);
+            
+            box.innerHTML = `
+                <div class="state-title">${dataObj.title}</div>
+                <div class="state-impact">${dataObj.impact}</div>
+            `;
+        }
+
+        function generateCustomPlan() {
+            const input = document.getElementById('lab-query-input').value.toLowerCase().trim();
+            const container = document.getElementById('lab-results-container');
+            if (!input) return;
+            container.innerHTML = `
+                <div class="lab-result-card">
+                    <h4 style="margin-bottom:8px;">Plan Alquímico para: "${input}"</h4>
+                    <div class="plan-step"><strong>Fase 1 (Cortocircuito SOS):</strong> Anclaje físico inmediato reconectando con la materia.</div>
+                    <div class="plan-step"><strong>Fase 2 (Práctica Somática):</strong> Intervención directa en el entorno para alimentar o desalimentar el desajuste.</div>
+                    <div class="plan-step"><strong>Fase 3 (Calibración Estructural):</strong> Aplicación de la "Tienda de Campaña" para erradicar el filtro de fuga.</div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
